@@ -220,7 +220,9 @@ else
 		SEARCH=$( cat /etc/openvision/model )
 	else
 		log "Not Open Vision, OpenPLi or SatDreamGr maybe?"	
-		if [ -f /proc/stb/info/hwmodel ] ; then
+		if grep -qsix duo4klite /proc/stb/info/vumodel ; then
+			SEARCH="duo4klite" # its boxtype only says "vuplus"
+		elif [ -f /proc/stb/info/hwmodel ] ; then
 			SEARCH=$( cat /proc/stb/info/hwmodel | tr "A-Z" "a-z" | tr -d '[:space:]' )
 		elif [ -f /proc/stb/info/gbmodel ] ; then
 			SEARCH=$( cat /proc/stb/info/gbmodel | tr "A-Z" "a-z" | tr -d '[:space:]' )
@@ -396,6 +398,12 @@ else
 	elif [ $SEARCH = "duo4k" -o $SEARCH = "vuduo4k" -o $SEARCH = "duo4kse" -o $SEARCH = "vuduo4kse" ] ; then
 		dd if=/dev/mmcblk0p6 of=$WORKDIR/$KERNELNAME
 		log "Kernel resides on /dev/mmcblk0p6"
+	elif [ $SEARCH = "duo4klite" ] ; then
+		# multiboot: kernel=/dev/mmcblk0pX of the running slot, slot 1 = mmcblk0p4
+		KERNELDEV=`tr ' ' '\n' < /proc/cmdline | sed -n 's/^kernel=\(\/dev\/.*\)/\1/p' | tail -n 1`
+		[ -z "$KERNELDEV" ] && KERNELDEV=/dev/mmcblk0p4
+		dd if=$KERNELDEV of=$WORKDIR/$KERNELNAME
+		log "Kernel resides on $KERNELDEV"
 	elif [ $SEARCH = "sf8008" -o $SEARCH = "sf8008m" -o $SEARCH = "ustym4kpro" -o $SEARCH = "ustym4ks2ottx" -o $SEARCH = "gbtrio4k" -o $SEARCH = "gbtrio4kpro" -o $SEARCH = "gbip4k" -o $SEARCH = "viper4k" -o $SEARCH = "beyonwizv2" ] ; then
 		dd if=/dev/mmcblk0p12 of=$WORKDIR/$KERNELNAME
 		log "Kernel resides on /dev/mmcblk0p12"
@@ -461,6 +469,8 @@ elif [ $ACTION = "reboot" ] ; then
 elif [ $ACTION = "force" ] ; then
 	echo "rename this file to 'force.update' to be able to flash this backup" > "$MAINDEST/noforce.update"
 	echo "Rename the file in the folder /vuplus/$SEARCH/noforce.update to /vuplus/$SEARCH/force.update to flash this image"
+elif [ $ACTION = "startup" ] ; then
+	echo "rename this file to 'STARTUP_1' to flash this backup from USB into slot 1" > "$MAINDEST/noSTARTUP_1"
 fi
 if [ $SEARCH = "zero4k" -o $SEARCH = "uno4k" -o $SEARCH = "uno4kse" -o $SEARCH = "ultimo4k" -o $SEARCH = "solo4k" -o $SEARCH = "duo4k" -o $SEARCH = "duo4kse" ] ; then
 	echo "rename this file to 'mkpart.update' for forces create partition and kernel update." > "$MAINDEST/nomkpart.update"
